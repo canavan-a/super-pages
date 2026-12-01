@@ -57,7 +57,7 @@ export function DocsScreen({
   const [tab, setTab] = useState<'mine' | 'shared'>('mine');
   const [pulling, setPulling] = useState(false);
   const [creating, setCreating] = useState(false);
-  // The new-page button's choice: a page of text or a canvas.
+  // The new-page button's choice: a page of text, a canvas or a deck.
   const [choosing, setChoosing] = useState(false);
   const [answering, setAnswering] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -286,6 +286,7 @@ export function DocsScreen({
               [
                 ['page', 'pencil', 'Page'],
                 ['canvas', 'canvas', 'Canvas'],
+                ['deck', 'deck', 'Deck'],
               ] as const
             ).map(([kind, icon, label]) => (
               <Pressable
@@ -308,7 +309,7 @@ export function DocsScreen({
         style={({pressed}) => [styles.fab, pressed && styles.fabPressed]}
         onPress={() => setChoosing(c => !c)}
         accessibilityRole="button"
-        accessibilityLabel="New page or canvas"
+        accessibilityLabel="New page, canvas or deck"
         disabled={creating}>
         {creating ? (
           <TypingDots color={theme.primaryText} />

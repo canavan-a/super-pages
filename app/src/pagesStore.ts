@@ -204,7 +204,7 @@ export interface OpenDoc {
   title: string;
   /** False if the last save's signature didn't check out against its writer's key. */
   verified: boolean;
-  /** A page of text, or a canvas. */
+  /** A page of text, a canvas, or a deck. */
   kind: DocKind;
 }
 
@@ -278,7 +278,7 @@ export async function createDoc(
     key,
     markdown,
     title,
-    kind === 'canvas' ? '' : null,
+    kind === 'page' ? null : '',
     kind,
   );
   const res = await api.createDoc(s.server, s.account, {

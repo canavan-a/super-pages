@@ -244,13 +244,14 @@ export function PublishedScreen({slug}: {slug: string}): React.JSX.Element {
   }, []);
 
   // Only while something is unsaved or went wrong, and quietly.
-  const status = !canEdit
-    ? null
-    : saveState === 'error'
-    ? saveError ?? 'Couldn’t save'
-    : saveState === 'saved'
-    ? null
-    : 'Saving…';
+  const status =
+    !canEdit || shown?.kind === 'deck'
+      ? null
+      : saveState === 'error'
+      ? saveError ?? 'Couldn’t save'
+      : saveState === 'saved'
+      ? null
+      : 'Saving…';
 
   if (gone || (!shown && error)) {
     return (
@@ -272,7 +273,8 @@ export function PublishedScreen({slug}: {slug: string}): React.JSX.Element {
         y={shown.y}
         title={shown.title}
         user={reader.current}
-        readOnly={!canEdit}
+        // A deck is only presented here: its Present button is all there is.
+        readOnly={!canEdit || shown.kind === 'deck'}
         onChange={onChange}
         onTitle={setTitle}
         onLocalChange={() => {}}

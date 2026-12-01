@@ -3,7 +3,10 @@ import React, {forwardRef, useEffect, useImperativeHandle, useRef} from 'react';
 
 import {useTheme} from '../theme';
 import {mountCanvas} from './canvas';
+import {canvasSvg} from './canvasSvg';
+import {mountDeck} from './deck/deck';
 import {EditorHandle, mountEditor} from './core';
+import {rasterize} from './rasterize';
 import {colorsFor, DocEditorProps, DocEditorRef} from './types';
 
 export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
@@ -18,7 +21,12 @@ export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
 
     useEffect(() => {
       if (!host.current) return;
-      const mount = props.kind === 'canvas' ? mountCanvas : mountEditor;
+      const mount =
+        props.kind === 'canvas'
+          ? mountCanvas
+          : props.kind === 'deck'
+          ? mountDeck
+          : mountEditor;
       handle.current = mount({
         el: host.current,
         markdown: props.markdown,
@@ -58,6 +66,11 @@ export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
       snapshot: async () => {
         if (!handle.current) throw new Error('The editor is closed.');
         return handle.current.snapshot();
+      },
+      rasterize,
+      canvasSvg: async () => {
+        if (!handle.current) throw new Error('The editor is closed.');
+        return canvasSvg(handle.current.snapshot().y);
       },
     }));
 

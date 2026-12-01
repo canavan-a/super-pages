@@ -41,6 +41,9 @@ type ticket struct {
 }
 
 type Store struct {
+	// Fixed, when set, is every code instead of a random one: local dev
+	// only (config.DevCode).
+	Fixed   string
 	mu      sync.Mutex
 	codes   map[string]*code     // email
 	tickets map[[32]byte]*ticket // sha256(ticket)
@@ -59,6 +62,9 @@ func (s *Store) NewCode(email string, admitted bool, now time.Time) (string, err
 		return "", err
 	}
 	c := fmt.Sprintf("%06d", n.Int64())
+	if s.Fixed != "" {
+		c = s.Fixed
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sweep(now)

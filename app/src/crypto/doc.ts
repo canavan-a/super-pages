@@ -18,15 +18,22 @@ import {
   verify,
 } from './primitives';
 
-/** What a document is: a page of text, or a canvas drawn on together. */
-export type DocKind = 'page' | 'canvas';
+/** What a document is: a page of text, a canvas drawn on together, or a deck of slides. */
+export type DocKind = 'page' | 'canvas' | 'deck';
 
 export interface DocHead {
   title: string;
   snippet: string;
   /** Left out for a page, so heads from older apps read as pages. */
   kind?: DocKind;
+  /** A deck's number of slides. */
+  slides?: number;
 }
+
+/** Kinds stored as their shared state alone (no markdown of their own). */
+const STATE_KINDS: readonly DocKind[] = ['canvas', 'deck'];
+const stateKind = (k: unknown): k is 'canvas' | 'deck' =>
+  STATE_KINDS.includes(k as DocKind);
 
 export const newDocKey = (): Uint8Array => randomBytes(32);
 
@@ -71,9 +78,19 @@ export function openHead(
   const snippet = decodeEntities(String(h?.snippet ?? ''))
     .replace(/[ \t ]+/g, ' ')
     .trim();
+  const title = String(h?.title ?? '');
+  if (h?.kind === 'deck') {
+    const n = Number(h?.slides);
+    return {
+      title,
+      snippet,
+      kind: 'deck',
+      slides: Number.isInteger(n) && n > 0 ? Math.min(n, 9999) : 1,
+    };
+  }
   return h?.kind === 'canvas'
-    ? {title: String(h?.title ?? ''), snippet, kind: 'canvas'}
-    : {title: String(h?.title ?? ''), snippet};
+    ? {title, snippet, kind: 'canvas'}
+    : {title, snippet};
 }
 
 export function sealBody(
@@ -178,13 +195,18 @@ export function openLive(
 export interface DocBody {
   markdown: string;
   y: string | null;
-  /** 'canvas' for a canvas (always with y); a page otherwise. */
+  /**
+   * 'canvas' or 'deck' (always with y; a deck's markdown is an outline of
+   * its text, for reading only); a page otherwise.
+   */
   kind?: DocKind;
 }
 
 export function encodeBody(b: DocBody): string {
   if (b.kind === 'canvas')
     return JSON.stringify({v: 2, md: '', y: b.y ?? '', kind: 'canvas'});
+  if (b.kind === 'deck')
+    return JSON.stringify({v: 2, md: b.markdown, y: b.y ?? '', kind: 'deck'});
   return b.y === null
     ? b.markdown
     : JSON.stringify({v: 2, md: b.markdown, y: b.y});
@@ -195,8 +217,8 @@ export function decodeBody(text: string): DocBody {
     try {
       const j = JSON.parse(text);
       if (typeof j.md === 'string' && typeof j.y === 'string')
-        return j.kind === 'canvas'
-          ? {markdown: '', y: j.y, kind: 'canvas'}
+        return stateKind(j.kind)
+          ? {markdown: j.kind === 'deck' ? j.md : '', y: j.y, kind: j.kind}
           : {markdown: j.md, y: j.y};
     } catch {
       // markdown that happens to start that way
@@ -204,6 +226,9 @@ export function decodeBody(text: string): DocBody {
   }
   return {markdown: text, y: null};
 }
+
+/** Between slides in a deck's outline (its markdown). */
+export const DECK_BREAK = '\n\n---\n\n';
 
 // ---- head from markdown ----
 
@@ -249,6 +274,16 @@ export function makeHead(
 ): DocHead {
   if (kind === 'canvas')
     return {title: title.trim().slice(0, 120), snippet: '', kind: 'canvas'};
+  if (kind === 'deck') {
+    // A deck's outline: each slide's text, slides apart by DECK_BREAK.
+    const slides = md.split(DECK_BREAK);
+    return {
+      title: title.trim().slice(0, 120),
+      snippet: slides[0].trim().slice(0, 280),
+      kind: 'deck',
+      slides: Math.max(1, slides.length),
+    };
+  }
   // Each paragraph on its own line, and the editor's empty paragraphs
   // ("&nbsp;") kept as blank lines, so the grid shows the page's shape.
   const blocks: string[] = [];

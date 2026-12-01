@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Brush,
+  Presentation,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -49,6 +50,7 @@ import {
 // through react-native-svg, whose web resolution is fixed in vite.config.ts.
 export type IconName =
   | 'canvas'
+  | 'deck'
   | 'kebab'
   | 'gear'
   | 'chevron-left'
@@ -130,6 +132,7 @@ const ICONS: Record<IconName, LucideIcon> = {
   grid: LayoutGrid,
   rows: Rows3,
   canvas: Brush,
+  deck: Presentation,
   globe: Globe,
   dice: Dices,
 };

@@ -1,8 +1,9 @@
 import type {DocKind} from '../crypto';
 import type {Theme} from '../theme';
 import type {EditorColors, EditorUser, Peer, Snapshot} from './core';
+import type {Raster, RasterOptions} from './rasterize';
 
-export type {EditorUser, Peer, Snapshot};
+export type {EditorUser, Peer, Raster, RasterOptions, Snapshot};
 
 export interface DocEditorProps {
   /** A page of text (the default) or a canvas. */
@@ -30,6 +31,10 @@ export interface DocEditorRef {
   setPeers(peers: Peer[]): void;
   setTitle(title: string): void;
   snapshot(): Promise<Snapshot>;
+  /** Draws a data: URI image into a PNG or JPEG (see rasterize.ts). */
+  rasterize(src: string, o: RasterOptions): Promise<Raster>;
+  /** A canvas as an SVG document (see canvasSvg.ts). */
+  canvasSvg(): Promise<string>;
 }
 
 export function colorsFor(t: Theme): EditorColors {

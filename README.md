@@ -34,7 +34,7 @@ same themes, boot screen (a scroll that unrolls) and release flow.
 
 ```sh
 nix develop
-dev-up                 # server on 127.0.0.1:8080 (codes go to .data/logs/superpages.log)
+dev-up                 # server on 127.0.0.1:8080 (every sign-in code is 000000)
 run-app-web            # web app on :5173, talking to the dev server
 run-tests              # server tests, app tests, then end to end
 ```

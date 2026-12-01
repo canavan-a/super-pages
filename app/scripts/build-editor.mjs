@@ -26,7 +26,7 @@ try {
   const js = readFileSync(join(out, readdirSync(out).find(f => f.endsWith('.js'))), 'utf8');
   const html = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <style>html,body,#root{margin:0;height:100%;}body{overscroll-behavior:none;}</style>
 </head><body><div id="root"></div><script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
   writeFileSync(

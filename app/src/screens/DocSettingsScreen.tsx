@@ -37,6 +37,7 @@ import {
   slugAvailable,
   unpublishDoc,
   updatePublished,
+  useStore,
 } from '../pagesStore';
 import {platformConfirm} from '../platformConfirm';
 import type {Route} from '../routes';
@@ -69,6 +70,9 @@ export function DocSettingsScreen({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const me = session.get()?.me?.id;
   const [doc, setDoc] = useState<DocFull | null>(null);
+  const isDeck = useStore(
+    s => s.docs.find(e => e.summary.id === id)?.head?.kind === 'deck',
+  );
   const [title, setTitle] = useState('');
   const [links, setLinks] = useState<ShareLinkInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -439,6 +443,7 @@ export function DocSettingsScreen({
       {!unreadable && (owner || doc.published) && (
         <PublishSection
           id={id}
+          deck={isDeck}
           published={doc.published ?? null}
           owner={owner}
           busy={!!busy}
@@ -500,8 +505,11 @@ function PublishSection({
   run,
   onNote,
   styles,
+  deck,
 }: {
   id: string;
+  /** A deck is only presented on the web, never edited there. */
+  deck: boolean;
   published: PubInfo | null;
   owner: boolean;
   busy: boolean;
@@ -549,7 +557,7 @@ function PublishSection({
     run(current ? 'Moving…' : 'Publishing…', async () => {
       const s = current
         ? (await updatePublished(id, {slug})).slug
-        : await publishDoc(id, slug, publicEdit === 1);
+        : await publishDoc(id, slug, !deck && publicEdit === 1);
       const u = publishedUrl(s);
       await copyText(u).catch(() => {});
       onNote(`${current ? 'Moved' : 'Published'}. Link copied: ${u}`);
@@ -598,13 +606,18 @@ function PublishSection({
     bad: 'Use 3 to 48 lowercase letters, numbers and dashes.',
     error: 'Couldn’t check that address.',
   };
-  const editsOn = published ? published.public_edit : publicEdit === 1;
+  const editsOn =
+    !deck && (published ? published.public_edit : publicEdit === 1);
 
   return (
     <View style={styles.section}>
       <Text style={styles.h2}>Publish to the web</Text>
       <Text style={styles.hint}>
-        {published
+        {deck
+          ? published
+            ? 'Anyone with this link can view and present the deck, without an account. It updates as the deck is edited.'
+            : 'Gives the deck a public link anyone can view and present, without an account. It stays live as the deck is edited.'
+          : published
           ? published.public_edit
             ? 'Anyone with this link can read and edit the page, without an account.'
             : 'Anyone with this link can read the page, without an account. It updates as the page is edited.'
@@ -632,13 +645,17 @@ function PublishSection({
       )}
       {owner && (
         <>
-          <Text style={styles.label}>Who can edit it there</Text>
-          <Chips
-            options={EDITS}
-            value={editsOn ? 1 : 0}
-            onChange={k => setEdits(k === 1)}
-            styles={styles}
-          />
+          {!deck && (
+            <>
+              <Text style={styles.label}>Who can edit it there</Text>
+              <Chips
+                options={EDITS}
+                value={editsOn ? 1 : 0}
+                onChange={k => setEdits(k === 1)}
+                styles={styles}
+              />
+            </>
+          )}
           <Text style={styles.label}>
             {current ? 'Change address' : 'Address'}
           </Text>

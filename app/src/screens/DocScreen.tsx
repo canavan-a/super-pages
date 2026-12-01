@@ -8,7 +8,9 @@ import {TypingDots} from '../components/TypingDots';
 import {b64, decodeBody, encodeBody, newId, unb64} from '../crypto';
 import {DocEditor} from '../editor/DocEditor';
 import type {DocEditorRef, Snapshot} from '../editor/types';
+import {exportDoc, ExportFormat, FORMATS, formatsFor} from '../export';
 import {pickImages} from '../files';
+import {Icon} from '../components/Icon';
 import {colorForUser, Live, startLive, Viewer} from '../live';
 import {
   ConflictError,
@@ -64,6 +66,10 @@ export function DocScreen({
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  // The export button's choice of format, and how the last export went.
+  const [exportMenu, setExportMenu] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+  const exporting = useRef(false);
   // Bumped to remount the editor with fresh content (after a reload).
   const [generation, setGeneration] = useState(0);
   const editor = useRef<DocEditorRef>(null);
@@ -438,6 +444,36 @@ export function DocScreen({
 
   const resolveImage = useCallback((url: string) => loadImage(id, url), [id]);
 
+  // Exports the page as it is in the editor now, unsaved changes included.
+  const runExport = useCallback(
+    async (format: ExportFormat) => {
+      setExportMenu(false);
+      const ed = editor.current;
+      if (!ed || exporting.current) return;
+      exporting.current = true;
+      setExportNote(`Exporting ${FORMATS[format].label}…`);
+      try {
+        const snap = await ed.snapshot();
+        const saved = await exportDoc(format, snap.title, {
+          snapshot: async () => snap,
+          canvasSvg: () => ed.canvasSvg(),
+          resolveImage,
+          rasterize: (src, o) => ed.rasterize(src, o),
+        });
+        setExportNote(
+          saved ? `Saved ${saved.name} to ${saved.location}` : null,
+        );
+        if (saved) setTimeout(() => setExportNote(null), 5000);
+      } catch (e) {
+        setExportNote(null);
+        setSaveError(`Couldn't export: ${(e as Error).message}`);
+      } finally {
+        exporting.current = false;
+      }
+    },
+    [resolveImage],
+  );
+
   const status =
     saveState === 'saving' || saveState === 'dirty'
       ? 'Saving…'
@@ -483,6 +519,15 @@ export function DocScreen({
       actions: [
         ...(canWrite && opened.kind !== 'canvas'
           ? [{label: 'Add image', icon: 'image' as const, onPress: pickImage}]
+          : []),
+        ...(formatsFor(opened.kind).length
+          ? [
+              {
+                label: 'Export',
+                icon: 'download' as const,
+                onPress: () => setExportMenu(m => !m),
+              },
+            ]
           : []),
         {
           label: 'Sharing and settings',
@@ -575,6 +620,14 @@ export function DocScreen({
           <Text style={styles.infoText}>{uploading}</Text>
         </View>
       )}
+      {exportNote && (
+        <View style={styles.infoBar}>
+          {exportNote.endsWith('…') && (
+            <TypingDots color={theme.textMuted} size={5} />
+          )}
+          <Text style={styles.infoText}>{exportNote}</Text>
+        </View>
+      )}
       {!canWrite && (
         <View style={styles.infoBar}>
           <Text style={styles.infoText}>
@@ -600,6 +653,32 @@ export function DocScreen({
         onPickImage={pickImage}
         resolveImage={resolveImage}
       />
+      {exportMenu && (
+        <>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setExportMenu(false)}
+            accessibilityLabel="Close"
+          />
+          <View style={styles.exportMenu}>
+            <Text style={styles.exportTitle}>Export as</Text>
+            {formatsFor(opened.kind).map(f => (
+              <Pressable
+                key={f}
+                style={({pressed}) => [
+                  styles.exportItem,
+                  pressed && styles.exportPressed,
+                ]}
+                onPress={() => runExport(f)}
+                accessibilityRole="button"
+                accessibilityLabel={`Export as ${FORMATS[f].label}`}>
+                <Icon name="download" size={16} color={theme.textMuted} />
+                <Text style={styles.exportItemText}>{FORMATS[f].label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -668,5 +747,38 @@ function makeStyles(theme: Theme) {
       borderBottomColor: theme.border,
     },
     infoText: {color: theme.textMuted, fontSize: 12},
+    exportMenu: {
+      position: 'absolute',
+      top: 8,
+      right: 12,
+      minWidth: 180,
+      paddingVertical: 6,
+      borderRadius: 12,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      elevation: 6,
+      shadowColor: '#000',
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+      shadowOffset: {width: 0, height: 2},
+    },
+    exportTitle: {
+      color: theme.textMuted,
+      fontSize: 12,
+      fontWeight: '600',
+      paddingHorizontal: 14,
+      paddingTop: 4,
+      paddingBottom: 6,
+    },
+    exportItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    exportPressed: {backgroundColor: theme.surfaceAlt},
+    exportItemText: {color: theme.text, fontSize: 15, fontWeight: '500'},
   });
 }

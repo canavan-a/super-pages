@@ -3,6 +3,8 @@
 // answers image lookups; the page sends changes out. The WebView never
 // touches the network: images arrive as data: URIs the app decrypted.
 import {mountCanvas} from './canvas';
+import {canvasSvg} from './canvasSvg';
+import {mountDeck} from './deck/deck';
 import {
   EditorColors,
   EditorHandle,
@@ -10,11 +12,12 @@ import {
   mountEditor,
   Peer,
 } from './core';
+import {rasterize, RasterOptions} from './rasterize';
 
 type In =
   | {
       type: 'init';
-      kind?: 'page' | 'canvas';
+      kind?: 'page' | 'canvas' | 'deck';
       markdown: string;
       y: string | null;
       title: string;
@@ -30,7 +33,9 @@ type In =
   | {type: 'editable'; editable: boolean}
   | {type: 'colors'; colors: EditorColors}
   | {type: 'insertImage'; url: string; alt?: string}
-  | {type: 'image'; id: number; uri?: string; error?: string};
+  | {type: 'image'; id: number; uri?: string; error?: string}
+  | {type: 'rasterize'; id: number; src: string; options: RasterOptions}
+  | {type: 'canvasSvg'; id: number};
 
 declare global {
   interface Window {
@@ -59,7 +64,13 @@ function onMessage(raw: unknown) {
     case 'init': {
       document.body.style.background = m.colors.bg;
       handle?.destroy();
-      handle = (m.kind === 'canvas' ? mountCanvas : mountEditor)({
+      handle = (
+        m.kind === 'canvas'
+          ? mountCanvas
+          : m.kind === 'deck'
+          ? mountDeck
+          : mountEditor
+      )({
         el: document.getElementById('root')!,
         markdown: m.markdown,
         y: m.y,
@@ -116,6 +127,30 @@ function onMessage(raw: unknown) {
       else w?.reject(new Error(m.error ?? 'image failed'));
       break;
     }
+    case 'rasterize': {
+      const id = m.id;
+      rasterize(m.src, m.options).then(
+        raster => post({type: 'raster', id, raster}),
+        e => post({type: 'raster', id, error: String(e?.message ?? e)}),
+      );
+      break;
+    }
+    case 'canvasSvg':
+      try {
+        if (!handle) throw new Error('The editor is closed.');
+        post({
+          type: 'canvasSvg',
+          id: m.id,
+          svg: canvasSvg(handle.snapshot().y),
+        });
+      } catch (e) {
+        post({
+          type: 'canvasSvg',
+          id: m.id,
+          error: String((e as Error).message),
+        });
+      }
+      break;
   }
 }
 

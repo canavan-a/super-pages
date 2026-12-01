@@ -74,6 +74,26 @@ export default defineConfig(({mode}) => ({
       '.js',
     ],
   },
+  optimizeDeps: {
+    esbuildOptions: {
+      // Pre-bundled packages need the same .web-first order as resolve.extensions
+      // above, which esbuild doesn't use. Without it, react-native-safe-area-context
+      // got its native provider (a stub element that never reports insets), and
+      // the app under it never drew: a blank page once Vite rebuilt its cache.
+      resolveExtensions: [
+        '.web.tsx',
+        '.web.ts',
+        '.web.jsx',
+        '.web.js',
+        '.tsx',
+        '.ts',
+        '.jsx',
+        '.js',
+        '.mjs',
+        '.json',
+      ],
+    },
+  },
   define: {
     // react-native-web checks this at runtime.
     'process.env.NODE_ENV': JSON.stringify(mode === 'production' ? 'production' : 'development'),

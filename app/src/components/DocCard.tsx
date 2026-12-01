@@ -58,8 +58,8 @@ export function DocCard({
           numberOfLines={2}>
           {title}
         </Text>
-        {head?.kind === 'canvas' && (
-          <Icon name="canvas" size={14} color={theme.textMuted} />
+        {(head?.kind === 'canvas' || head?.kind === 'deck') && (
+          <Icon name={head.kind} size={14} color={theme.textMuted} />
         )}
         {summary.role === 'view' && (
           <Icon name="eye" size={14} color={theme.textMuted} />
@@ -78,6 +78,15 @@ export function DocCard({
         <View style={styles.canvasBox}>
           <Icon name="canvas" size={28} color={theme.textMuted} />
           <Text style={styles.lockedText}>Canvas</Text>
+        </View>
+      ) : head?.kind === 'deck' ? (
+        <View style={styles.lockedBox}>
+          <Text style={styles.snippet} numberOfLines={4}>
+            {head.snippet}
+          </Text>
+          <Text style={styles.lockedText}>
+            {head.slides === 1 ? '1 slide' : `${head.slides ?? 1} slides`}
+          </Text>
         </View>
       ) : (
         <Text style={styles.snippet} numberOfLines={5}>

@@ -58,9 +58,16 @@ type API struct {
 	pub  *pubWatch
 }
 
+// devStore is the code store, with local dev's fixed code if there is one.
+func devStore(code string) *otp.Store {
+	s := otp.NewStore()
+	s.Fixed = code
+	return s
+}
+
 func New(db *gorm.DB, cfg config.Config, m mail.Mailer) *API {
 	return &API{
-		db: db, cfg: cfg, mail: m, otp: otp.NewStore(), nonces: newNonces(), now: time.Now,
+		db: db, cfg: cfg, mail: m, otp: devStore(cfg.DevCode), nonces: newNonces(), now: time.Now,
 
 		codeSendPerIP:    newLimiter(5, 10*time.Minute),
 		codeSendPerEmail: newLimiter(3, 10*time.Minute),

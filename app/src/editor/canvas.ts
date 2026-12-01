@@ -23,12 +23,9 @@ import {
   Snapshot,
   toB64,
 } from './core';
+import {BOARD_H, BOARD_W, HEX, INK, strokeWidth} from './canvasModel';
 
-/** The board, in board units: drawn at the same place on every screen. */
-export const BOARD_W = 1000;
-export const BOARD_H = 1400;
-/** The theme's text color: dark on a light theme, light on a dark one. */
-const INK = 'ink';
+export {BOARD_H, BOARD_W};
 export const PALETTE = [
   INK,
   '#e5484d',
@@ -40,8 +37,6 @@ export const PALETTE = [
   '#d6409f',
 ];
 export const SIZES = [3, 6, 12, 24];
-/** The eraser is this much wider than the pen at the same size. */
-const ERASER_SCALE = 3;
 /** How often a stroke being drawn goes out to the others. */
 const PUSH_MS = 40;
 /** How often where the pen is goes out. */
@@ -50,8 +45,6 @@ const POINTER_MS = 50;
 const REMOTE = 'remote';
 const LOAD = 'load';
 const LOCAL = 'local';
-
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export interface CanvasOptions {
   el: HTMLElement;
@@ -167,11 +160,7 @@ export function mountCanvas(o: CanvasOptions): EditorHandle {
       : typeof c === 'string' && HEX.test(c)
       ? c
       : colors.text;
-  const widthOf = (w: unknown, erase: boolean): number => {
-    const n =
-      typeof w === 'number' && isFinite(w) ? Math.min(Math.max(w, 1), 100) : 6;
-    return erase ? n * ERASER_SCALE : n;
-  };
+  const widthOf = strokeWidth;
 
   const drawStroke = (m: Y.Map<unknown>, extra: number[] | null) => {
     const ys = m.get('p');

@@ -35,6 +35,12 @@ func main() {
 	if cfg.LogCodes {
 		log.Printf("warning: SUPERPAGES_LOG_CODES is on: sign-in codes are written to this log (dev only)")
 	}
+	if p := cfg.DevCodeProblem(); p != "" {
+		log.Fatal(p)
+	}
+	if cfg.DevCode != "" {
+		log.Printf("warning: SUPERPAGES_DEV_CODE is set: every sign-in code is %s (local dev only)", cfg.DevCode)
+	}
 	if cfg.PrereleaseCode == "" {
 		log.Printf("SUPERPAGES_PRERELEASE_CODE isn't set: anyone with an email address can sign up")
 	} else {

@@ -14,7 +14,13 @@ import {WebView, WebViewMessageEvent, WebViewProps} from 'react-native-webview';
 
 import {useTheme} from '../theme';
 import {EDITOR_HTML} from './editorHtml.generated';
-import {colorsFor, DocEditorProps, DocEditorRef, Snapshot} from './types';
+import {
+  colorsFor,
+  DocEditorProps,
+  DocEditorRef,
+  Raster,
+  Snapshot,
+} from './types';
 
 export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
   function DocEditor(props, ref) {
@@ -30,6 +36,18 @@ export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
       >(),
     );
     const nextSnapshot = useRef(1);
+    const rasters = useRef(
+      new Map<
+        number,
+        {resolve: (r: Raster) => void; reject: (e: Error) => void}
+      >(),
+    );
+    const svgs = useRef(
+      new Map<
+        number,
+        {resolve: (svg: string) => void; reject: (e: Error) => void}
+      >(),
+    );
 
     const send = (msg: object) => web.current?.postMessage(JSON.stringify(msg));
 
@@ -53,6 +71,20 @@ export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
           const id = nextSnapshot.current++;
           snapshots.current.set(id, {resolve, reject});
           send({type: 'snapshot', id});
+        }),
+      rasterize: (src, o) =>
+        new Promise<Raster>((resolve, reject) => {
+          if (!ready) return reject(new Error('The editor is still loading.'));
+          const id = nextSnapshot.current++;
+          rasters.current.set(id, {resolve, reject});
+          send({type: 'rasterize', id, src, options: o});
+        }),
+      canvasSvg: () =>
+        new Promise<string>((resolve, reject) => {
+          if (!ready) return reject(new Error('The editor is still loading.'));
+          const id = nextSnapshot.current++;
+          svgs.current.set(id, {resolve, reject});
+          send({type: 'canvasSvg', id});
         }),
     }));
 
@@ -97,6 +129,20 @@ export const DocEditor = forwardRef<DocEditorRef, DocEditorProps>(
           snapshots.current.delete(m.id);
           if (m.snapshot) w?.resolve(m.snapshot);
           else w?.reject(new Error(String(m.error ?? 'snapshot failed')));
+          break;
+        }
+        case 'raster': {
+          const w = rasters.current.get(m.id);
+          rasters.current.delete(m.id);
+          if (m.raster) w?.resolve(m.raster);
+          else w?.reject(new Error(String(m.error ?? "Couldn't draw that.")));
+          break;
+        }
+        case 'canvasSvg': {
+          const w = svgs.current.get(m.id);
+          svgs.current.delete(m.id);
+          if (typeof m.svg === 'string') w?.resolve(m.svg);
+          else w?.reject(new Error(String(m.error ?? "Couldn't export.")));
           break;
         }
         case 'pickImage':

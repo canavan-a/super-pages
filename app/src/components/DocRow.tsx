@@ -125,6 +125,13 @@ export function DocRow({
       : "An owner's app will send you the key next time it opens."
     : head?.kind === 'canvas'
     ? 'Canvas'
+    : head?.kind === 'deck'
+    ? [
+        head.slides === 1 ? '1 slide' : `${head.slides ?? 1} slides`,
+        head.snippet.replace(/\s+/g, ' ').trim(),
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : (head?.snippet ?? '').replace(/\s+/g, ' ').trim();
   return (
     <Pressable
@@ -148,8 +155,8 @@ export function DocRow({
       <View style={styles.main}>
         <View style={styles.titleLine}>
           {locked && <Icon name="lock" size={13} color={theme.textMuted} />}
-          {!locked && head?.kind === 'canvas' && (
-            <Icon name="canvas" size={13} color={theme.textMuted} />
+          {!locked && (head?.kind === 'canvas' || head?.kind === 'deck') && (
+            <Icon name={head.kind} size={13} color={theme.textMuted} />
           )}
           <Text
             style={[styles.title, !head?.title && styles.muted]}

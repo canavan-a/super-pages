@@ -33,6 +33,8 @@
             export SUPERPAGES_DATA_DIR="${dataDir}"
             export SUPERPAGES_PUBLIC_ORIGIN="http://${listenAddr}"
             export SUPERPAGES_LOG_CODES=1
+            # Every sign-in code is 000000 (loopback dev only; see config.DevCode).
+            export SUPERPAGES_DEV_CODE=000000
             export SUPERPAGES_STATIC_DIR="${repoRoot}/app/dist"
             exec ${pkgs.air}/bin/air
           '';
@@ -46,6 +48,7 @@
               SUPERPAGES_DATA_DIR="$data_dir" \
               SUPERPAGES_PUBLIC_ORIGIN="http://${listenAddr}" \
               SUPERPAGES_LOG_CODES=1 \
+              SUPERPAGES_DEV_CODE=000000 \
               SUPERPAGES_STATIC_DIR="${repoRoot}/app/dist" \
               ${pkgs.go}/bin/go run ./cmd/superpages-server > "$data_dir/logs/superpages.log" 2>&1 &)
             echo "superpages: http://${listenAddr} (log: $data_dir/logs/superpages.log)"
